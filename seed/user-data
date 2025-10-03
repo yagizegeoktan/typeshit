@@ -1,1 +1,59 @@
+#cloud-config
+autoinstall:
+  version: 1
+
+  # Installer requires a normal user; we create 'ubuntu' but you'll log in as root.
+  identity:
+    hostname: ubuntu
+    username: ubuntu
+    password: "$6$xhAkYG6pXsBjIYhC$lzPDxS5goUdllGW7V0M1WDGKPSX/JKjs.V/C5UPvGenr87A/dEoxTbcByH7i/XHDHlCboHTYF0QoFuoceju3W1
+"   # hash only (not plain), used for sudo if you ever use this user
+
+  # Keep installer version stable during run
+  refresh-installer: { update: false }
+
+  locale: en_US.UTF-8
+  keyboard: { layout: us }
+
+  # === Your STATIC networking on ens34 ===
+  network:
+    version: 2
+    renderer: networkd
+    ethernets:
+      ens34:
+        dhcp4: no
+        addresses: [45.155.19.254/24]
+        routes: [{ to: default, via: 45.155.19.1 }]
+        nameservers: { addresses: [1.1.1.1] }
+
+  # === Storage: wipe and use /dev/sda ===
+  storage:
+    layout: { name: direct }
+    wipe: true
+
+  # === Settings that apply to the installed system ===
+  user-data:
+    # Allow SSH password logins (we are enabling root+password by request)
+    ssh_pwauth: true
+
+    # Enable and set the root password
+    users:
+      - name: root
+        gecos: root
+        shell: /bin/bash
+        lock_passwd: false
+        passwd: "$6$xhAkYG6pXsBjIYhC$lzPDxS5goUdllGW7V0M1WDGKPSX/JKjs.V/C5UPvGenr87A/dEoxTbcByH7i/XHDHlCboHTYF0QoFuoceju3W1
+"
+
+    # Make sshd allow root login + password auth explicitly
+    write_files:
+      - path: /etc/ssh/sshd_config.d/99-root-login.conf
+        permissions: "0644"
+        content: |
+          PermitRootLogin yes
+          PasswordAuthentication yes
+
+    # Apply sshd changes on first boot
+    runcmd:
+      - systemctl restart ssh
 
